@@ -1,2 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://raphaelrocha.com/home/en/</loc></url><url><loc>https://raphaelrocha.com/home/pt/</loc></url><url><loc>https://raphaelrocha.com/home/es/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://raphaelrocha.com/home/en/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://raphaelrocha.com/home/en/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://raphaelrocha.com/home/pt/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://raphaelrocha.com/home/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://raphaelrocha.com/"/>
+  </url>
+  <url>
+    <loc>https://raphaelrocha.com/home/pt/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://raphaelrocha.com/home/en/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://raphaelrocha.com/home/pt/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://raphaelrocha.com/home/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://raphaelrocha.com/"/>
+  </url>
+  <url>
+    <loc>https://raphaelrocha.com/home/es/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://raphaelrocha.com/home/en/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://raphaelrocha.com/home/pt/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://raphaelrocha.com/home/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://raphaelrocha.com/"/>
+  </url>
+</urlset>

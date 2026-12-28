@@ -29,7 +29,7 @@ export function renderPage(template, locale) {
     <meta property="og:image" content="${origin}/social-card.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Raphael Rocha — Software Engineer">
+    <meta property="og:image:alt" content="Raphael Rocha, software engineer">
     <meta name="twitter:card" content="summary_large_image">
     <script id="structured-data" type="application/ld+json">${JSON.stringify(structuredData(locale)).replaceAll("<", "\\u003c")}</script>`;
   return template

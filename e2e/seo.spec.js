@@ -10,8 +10,8 @@ for (const locale of ["en", "pt", "es"]) {
     const base = process.env.SITE_URL || "http://127.0.0.1:3026";
     const response = await page.goto(`${base}/home/${locale}/`);
     expect(response.status()).toBe(200);
-    await expect(page.locator("h1")).toHaveText("Raphael Rocha.");
-    await expect(page.locator(".project")).toHaveCount(7);
+    await expect(page.locator("h1")).toHaveText("Raphael Rocha");
+    await expect(page.locator(".project")).toHaveCount(8);
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
@@ -32,7 +32,14 @@ for (const locale of ["en", "pt", "es"]) {
       await page.locator("#structured-data").textContent(),
     );
     expect(schema["@graph"][0].name).toBe("Raphael Rocha");
-    expect((await request.get("/social-card.png")).status()).toBe(200);
+    expect(schema["@graph"].map((node) => node["@type"])).toEqual([
+      "Person",
+      "WebSite",
+      "ProfilePage",
+      "ItemList",
+    ]);
+    for (const file of ["social-card.png", "favicon.svg", "404.html"])
+      expect((await request.get(`/${file}`)).status()).toBe(200);
     expect(await (await request.get("/sitemap.xml")).text()).toContain(
       `/home/${locale}/`,
     );
@@ -49,7 +56,7 @@ test("SEO: explicit language wins over stored preference and history updates met
   await page.addInitScript(() => localStorage.setItem("home-language", "pt"));
   await page.goto("/home/en/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await page.locator("select").first().selectOption("es");
+  await page.locator('.languages a[hreflang="es"]').click();
   await expect(page).toHaveURL(/\/home\/es\/$/);
   await expect(page).toHaveTitle(/Ingeniero/);
   await page.goBack();
