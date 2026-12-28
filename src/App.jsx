@@ -1,152 +1,119 @@
 import React, { useEffect, useState } from "react";
 import { languages, messages } from "./i18n";
 import { usePreferences } from "./preferences";
-const projects = [
-  {
-    id: "cantinho",
-    name: "Lotcraft",
-    type: "tool",
-    host: "lotcraft.app",
-  },
-  {
-    id: "basilica",
-    name: "Basílica de Nazaré",
-    type: "study",
-    host: "basilica.raphaelrocha.com",
-  },
-  {
-    id: "geometry",
-    name: "Geometry",
-    type: "tool",
-    host: "3d.raphaelrocha.com",
-  },
-  {
-    id: "trivia",
-    name: "Trivia",
-    type: "game",
-    host: "trivia.raphaelrocha.com",
-  },
-  {
-    id: "mimica",
-    name: "Mímica",
-    type: "game",
-    host: "mimica.raphaelrocha.com",
-  },
-  { id: "snake", name: "Snake", type: "game", host: "snake.raphaelrocha.com" },
-  {
-    id: "flybrain",
-    name: "Fly Brain Bench",
-    type: "study",
-    host: "flybrain.raphaelrocha.com",
-  },
-];
-const Arrow = () => <span aria-hidden="true">↗</span>;
-function useHeader() {
-  const [state, setState] = useState({
-    compact: false,
-    section: "main",
-    progress: 0,
-  });
+import { projects, projectUrl } from "./projects";
+
+const featured = projects.slice(0, 4);
+const compact = projects.slice(4);
+const image = (name, small, large, width, height) => ({
+  src: `/projects/${name}-${large}.webp`,
+  srcSet: `/projects/${name}-${small}.webp ${small}w, /projects/${name}-${large}.webp ${large}w`,
+  sizes: "(min-width: 48rem) 50vw, calc(100vw - 40px)",
+  width,
+  height,
+});
+const images = {
+  cantinho: image("lotcraft", 640, 1024, 1024, 576),
+  basilica: image("basilica", 560, 1080, 1080, 810),
+  flybrain: image("flybrain", 560, 1080, 1080, 680),
+};
+
+function useCurrentSection() {
+  const [current, setCurrent] = useState("");
   useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const max = document.documentElement.scrollHeight - innerHeight;
-      const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
-      const projects = document.getElementById("projects");
-      const contact = document.getElementById("contact");
-      const section =
-        contact && contact.getBoundingClientRect().top < innerHeight * 0.85
-          ? "contact"
-          : projects && projects.getBoundingClientRect().top < 160
-            ? "projects"
-            : "main";
-      setState({ compact: scrollY > 60, section, progress });
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    addEventListener("scroll", schedule, { passive: true });
-    addEventListener("resize", schedule);
-    return () => {
-      removeEventListener("scroll", schedule);
-      removeEventListener("resize", schedule);
-      cancelAnimationFrame(frame);
-    };
+    const visible = new Set();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) visible.add(target.id);
+          else visible.delete(target.id);
+        }
+        setCurrent(["contact", "projects"].find((id) => visible.has(id)) || "");
+      },
+      { rootMargin: "-20% 0px -55%" },
+    );
+    for (const id of ["projects", "contact"])
+      observer.observe(document.getElementById(id));
+    return () => observer.disconnect();
   }, []);
-  return state;
+  return current;
 }
-function Header({
-  language,
-  theme,
-  changeLanguage,
-  changeTheme,
-  t,
-  portfolio,
-}) {
-  const header = useHeader();
+
+function Header({ language, changeLanguage, t, portfolio }) {
+  const current = useCurrentSection();
+  const location = (id) => (current === id ? "location" : undefined);
+  const select = (event, locale) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    if (locale !== language) changeLanguage(locale);
+  };
   return (
-    <header className={`header ${header.compact ? "is-compact" : ""}`}>
+    <header className="header">
       <div className="header-inner">
-        <a
-          className="name home-mark"
-          href="#main"
-          aria-label={`r. — ${t.home}`}
-        >
-          <span aria-hidden="true">r.</span>
+        <a className="name" href="#main">
+          Raphael Rocha
         </a>
-        <nav aria-label={t.navigation}>
-          <a
-            href="#projects"
-            aria-current={
-              header.section === "projects" ? "location" : undefined
-            }
-          >
+        <nav className="sections" aria-label={t.navigation}>
+          <a href="#projects" aria-current={location("projects")}>
             {t.projects}
           </a>
-          <a href={portfolio}>
-            {t.portfolio} <Arrow />
-          </a>
-          <a
-            href="#contact"
-            aria-current={header.section === "contact" ? "location" : undefined}
-          >
+          <a href={portfolio}>{t.portfolio}</a>
+          <a href="#contact" aria-current={location("contact")}>
             {t.contact}
           </a>
         </nav>
-        <div className="preferences">
-          <label>
-            <span className="sr-only">{t.language}</span>
-            <select
-              value={language}
-              onChange={(e) => changeLanguage(e.target.value)}
+        <nav className="languages" aria-label={t.language}>
+          {Object.entries(languages).map(([locale, label]) => (
+            <a
+              key={locale}
+              href={`https://raphaelrocha.com/home/${locale}/`}
+              hrefLang={locale}
+              lang={locale}
+              aria-label={`${locale.toUpperCase()}, ${label}`}
+              aria-current={language === locale ? "page" : undefined}
+              onClick={(event) => select(event, locale)}
             >
-              {Object.entries(languages).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="sr-only">{t.theme}</span>
-            <select value={theme} onChange={(e) => changeTheme(e.target.value)}>
-              <option value="system">◐ {t.system}</option>
-              <option value="light">☀ {t.light}</option>
-              <option value="dark">☾ {t.dark}</option>
-            </select>
-          </label>
-        </div>
-        <span
-          className="scroll-progress"
-          aria-hidden="true"
-          style={{ transform: `scaleX(${header.progress})` }}
-        />
+              {locale.toUpperCase()}
+            </a>
+          ))}
+        </nav>
       </div>
     </header>
   );
 }
+
+function Media({ id, language, alt }) {
+  if (id !== "vira")
+    return (
+      <span className={`media media--${id}`}>
+        <img {...images[id]} alt={alt} loading="lazy" decoding="async" />
+      </span>
+    );
+  // Vira Reader has Portuguese and English screens; Spanish uses the English ones.
+  const locale = language === "pt" ? "pt" : "en";
+  return (
+    <span className="media media--vira">
+      <img
+        src={`/projects/vira-${locale}-shelf.webp`}
+        width="640"
+        height="1138"
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        src={`/projects/vira-${locale}-page.webp`}
+        width="480"
+        height="1035"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    </span>
+  );
+}
+
 export default function App({ initialLanguage = "en" }) {
   const { language, theme, changeLanguage, changeTheme } =
     usePreferences(initialLanguage);
@@ -159,43 +126,38 @@ export default function App({ initialLanguage = "en" }) {
       </a>
       <Header
         language={language}
-        theme={theme}
         changeLanguage={changeLanguage}
-        changeTheme={changeTheme}
         t={t}
         portfolio={portfolio}
       />
       <main id="main" tabIndex={-1}>
         <section className="intro" aria-labelledby="intro-title">
-          <p className="kicker">SOFTWARE ENGINEER</p>
-          <h1 id="intro-title">Raphael Rocha.</h1>
-          <p className="lead">{t.lead}</p>
-          <p className="summary">{t.summary}</p>
-          <a className="text-link" href={portfolio}>
-            {t.work} <span aria-hidden="true">›</span>
-          </a>
+          <h1 id="intro-title">Raphael Rocha</h1>
+          <div className="intro-copy">
+            <p className="role">{t.role}</p>
+            <p className="summary">{t.summary}</p>
+            <a className="text-link" href={portfolio}>
+              {t.work}
+            </a>
+          </div>
         </section>
         <section className="current-work" aria-labelledby="current-work-title">
-          <div className="current-work-heading">
-            <p className="kicker">{t.currentWork}</p>
+          <div>
+            <p className="label">{t.currentWork}</p>
             <h2 id="current-work-title">
-              <a href="https://modpro.ai/">
-                ModPro AI <Arrow />
-              </a>
+              <a href="https://modpro.ai/">ModPro AI</a>
             </h2>
           </div>
           <div className="current-work-copy">
             <p>{t.currentDescription}</p>
             <p>{t.currentContribution}</p>
             <nav className="current-work-links" aria-label={t.currentLinks}>
-              <a href="https://app.modpro.ai/">
-                {t.openWeb} <Arrow />
-              </a>
+              <a href="https://app.modpro.ai/">{t.openWeb}</a>
               <a href="https://apps.apple.com/us/app/modpro-ai/id6755011876">
-                App Store <Arrow />
+                App Store
               </a>
               <a href="https://play.google.com/store/apps/details?id=ai.modpro.app">
-                Google Play <Arrow />
+                Google Play
               </a>
             </nav>
           </div>
@@ -205,68 +167,66 @@ export default function App({ initialLanguage = "en" }) {
           className="projects"
           aria-labelledby="projects-title"
         >
-          <div className="section-heading">
-            <h2 id="projects-title">{t.personalProjects}</h2>
-            <p>{t.available}</p>
+          <h2 id="projects-title">{t.projects}</h2>
+          <div className="featured">
+            {featured.map((p) => (
+              <a
+                className="project project--featured"
+                href={projectUrl(p, language)}
+                key={p.id}
+              >
+                <Media id={p.id} language={language} alt={t.alts[p.id]} />
+                <h3>{p.name}</h3>
+                <span className="type">{t[p.type]}</span>
+                <p>{t.descriptions[p.id]}</p>
+              </a>
+            ))}
           </div>
-          <div className="project-list">
-            {projects.map((p, i) => (
-              <a className="project" href={`https://${p.host}/`} key={p.id}>
-                <span className="project-number">0{i + 1}</span>
-                <div className="project-copy">
-                  <div className="project-title">
-                    <h3>{p.name}</h3>
-                    <span className="type">{t[p.type]}</span>
-                  </div>
-                  <p>{t.descriptions[p.id]}</p>
-                  <span className="mobile-host">{p.host}</span>
-                </div>
-                <span className="host">{p.host}</span>
-                <span className="project-arrow" aria-hidden="true">
-                  ↗
-                </span>
+          <h3 className="more-title">{t.more}</h3>
+          <div className="more">
+            {compact.map((p) => (
+              <a
+                className="project project--row"
+                href={projectUrl(p, language)}
+                key={p.id}
+              >
+                <h4>{p.name}</h4>
+                <p>{t.descriptions[p.id]}</p>
+                <span className="type">{t[p.type]}</span>
               </a>
             ))}
           </div>
         </section>
         <section className="portfolio" aria-labelledby="portfolio-title">
+          <h2 id="portfolio-title">{t.behind}</h2>
           <div>
-            <h2 id="portfolio-title">{t.behind}</h2>
             <p>{t.experience}</p>
+            <a className="text-link" href={portfolio}>
+              {t.visit}
+            </a>
           </div>
-          <a className="text-link" href={portfolio}>
-            {t.visit} <span aria-hidden="true">›</span>
-          </a>
         </section>
       </main>
       <footer id="contact">
-        <a className="back-top" href="#main">
-          {t.backTop} <span aria-hidden="true">↑</span>
-        </a>
-        <nav aria-label={t.contacts}>
-          <a href="https://github.com/RaphaelSR">
-            GitHub <Arrow />
-          </a>
+        <h2>{t.contact}</h2>
+        <nav className="contact-links" aria-label={t.contacts}>
+          <a href="mailto:raphaelrochabcc@gmail.com">{t.email}</a>
           <a href="https://www.linkedin.com/in/raphael-rocha-903014103/">
-            LinkedIn <Arrow />
+            LinkedIn
           </a>
-          <a href="mailto:raphaelrochabcc@gmail.com">
-            {t.email} <Arrow />
-          </a>
+          <a href="https://github.com/RaphaelSR">GitHub</a>
         </nav>
-        <nav aria-label={t.language} className="locale-links">
-          {Object.entries(languages).map(([locale, label]) => (
-            <a
-              key={locale}
-              href={`https://raphaelrocha.com/home/${locale}/`}
-              hrefLang={locale}
-              lang={locale}
-              aria-current={language === locale ? "page" : undefined}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
+        <label className="theme">
+          {t.theme}
+          <select value={theme} onChange={(e) => changeTheme(e.target.value)}>
+            <option value="system">{t.system}</option>
+            <option value="light">{t.light}</option>
+            <option value="dark">{t.dark}</option>
+          </select>
+        </label>
+        <a className="back-top" href="#main">
+          {t.backTop}
+        </a>
       </footer>
     </>
   );

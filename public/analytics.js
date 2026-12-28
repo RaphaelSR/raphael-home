@@ -35,7 +35,7 @@
       yes: "Permitir",
       no: "Recusar",
       settings: "Privacidade e cookies",
-      details: "Saiba mais",
+      details: "Como uso os dados",
     },
     en: {
       title: "Privacy",
@@ -43,7 +43,7 @@
       yes: "Allow",
       no: "Decline",
       settings: "Privacy and cookies",
-      details: "Learn more",
+      details: "How I use the data",
     },
     es: {
       title: "Privacidad",
@@ -51,7 +51,7 @@
       yes: "Permitir",
       no: "Rechazar",
       settings: "Privacidad y cookies",
-      details: "Más información",
+      details: "Cómo uso los datos",
     },
   };
   const consent = () =>

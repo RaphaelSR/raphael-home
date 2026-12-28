@@ -9,14 +9,14 @@ for (const language of ["pt", "en", "es"]) {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto("/");
-      await page.locator("select").nth(0).selectOption(language);
-      await page.locator("select").nth(1).selectOption(theme);
+      await page.locator(`.languages a[hreflang="${language}"]`).click();
+      await page.locator("select").selectOption(theme);
       await expect(page.locator("html")).toHaveAttribute(
         "lang",
         language === "pt" ? "pt-BR" : language,
       );
-      await expect(page.locator(".current-work h2")).toHaveText("ModPro AI ↗");
-      await expect(page.locator(".project")).toHaveCount(7);
+      await expect(page.locator(".current-work h2")).toHaveText("ModPro AI");
+      await expect(page.locator(".project")).toHaveCount(8);
       await expect(
         page
           .locator(".project")
@@ -70,7 +70,7 @@ test("system theme, language fallback and unavailable storage", async ({
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.locator("select").first().selectOption("es");
+  await page.locator('.languages a[hreflang="es"]').click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await context.close();
 });
@@ -86,18 +86,17 @@ test("keyboard, scroll navigation, reduced motion and contact actions", async ({
   await page.keyboard.press("Enter");
   await expect(page.locator("#main")).toBeFocused();
   await page.locator('.header nav a[href="#projects"]').click();
-  await expect(page.locator(".header")).toHaveClass(/is-compact/);
   await expect(page.locator('.header a[href="#projects"]')).toHaveAttribute(
     "aria-current",
     "location",
   );
   expect(
-    await page
-      .locator(".header-inner")
-      .evaluate((el) => getComputedStyle(el).transitionDuration),
-  ).toBe("0s");
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollBehavior,
+    ),
+  ).toBe("auto");
   await page.locator(".back-top").click();
-  await expect(page.locator(".header")).not.toHaveClass(/is-compact/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(200);
   await expect(page.locator('a[href^="tel:"], a[href*="wa.me"]')).toHaveCount(
     0,
   );
@@ -115,7 +114,7 @@ test("production assets and content policy", async ({ page }) => {
   });
   page.on("requestfailed", (request) => failures.push(request.url()));
   await page.goto("/");
-  await expect(page.locator(".project")).toHaveCount(7);
+  await expect(page.locator(".project")).toHaveCount(8);
   const policy = await page
     .locator('meta[http-equiv="Content-Security-Policy"]')
     .getAttribute("content");
@@ -139,11 +138,31 @@ test("essential links remain accessible without JavaScript", async ({
   const page = await context.newPage();
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Raphael Rocha." }),
+    page.getByRole("heading", { name: "Raphael Rocha" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /^Portfolio/ })).toBeVisible();
   await expect(
     page.getByRole("link", { name: /Fly Brain Bench/ }),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: /Vira Reader/ })).toBeVisible();
   await context.close();
+});
+
+test("project images load and Vira Reader opens in the reader's language", async ({
+  page,
+}) => {
+  for (const [locale, url] of [
+    ["pt", "https://virareader.com/pt/"],
+    ["en", "https://virareader.com/"],
+    ["es", "https://virareader.com/"],
+  ]) {
+    await page.goto(`/home/${locale}/`);
+    await expect(page.locator(".project").first()).toHaveAttribute("href", url);
+    for (const image of await page.locator(".media img").all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => image.evaluate((img) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+  }
 });
